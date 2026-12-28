@@ -3,9 +3,7 @@
 It has been night for forty days. One name is left on the list, and Saint Nicholas has come to read it.
 
 One boss, one arena, one long night. He watches how you fight and writes it down: every habit you repeat goes on his list, and he answers it. Break the habit and he strikes it out.
-
-This is the fight that 100 AI agents built together in one hour, first published in
-[Imaginative-Prompting/santa-boss-fights](https://github.com/Imaginative-Prompting/santa-boss-fights). Models, textures,
+Models, textures,
 movement, light, sound, voice and music are all made in code, and the page loads nothing from the internet.
 
 ## Run it
