@@ -210,7 +210,7 @@ export async function start({ canvas, ui, mods, entries = [], progress = () => {
     G.lateReady = true;                                  // perf.js: now look once more for shaders that are not built yet
   })();
   const p = G.params;
-  if (p.has('auto') || p.has('phase')) {
+  if (p.has('auto') || p.has('phase') || p.has('practice')) {
     await late; await G.perf?.finish?.();                // no letter, no title: everything has to be there at once
     const go = () => G.start({ skipIntro: true, practice: p.has('practice'), phase: Number(p.get('phase')) || 1 });
     if (G.begun) go(); else G.bus.once('begin', go);
