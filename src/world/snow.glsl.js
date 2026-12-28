@@ -207,8 +207,11 @@ vec3 snowGlints(vec2 p, vec3 V, float dist) {
   vec3 H = normalize(uMoon + V); float l = max(0.0, log2(dist * 0.36)), l0 = floor(l), f = l - l0, s = 0.0;
   #ifdef SNOW_LITE
   f = 0.0;
+  const int GLINT_STEPS = 1;                 // f = 0: the second layer adds 0.0, so do not compute it
+  #else
+  const int GLINT_STEPS = 2;
   #endif
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < GLINT_STEPS; i++) {
     float c = 0.0085 * exp2(l0 + float(i)); vec2 g = p / c, id = floor(g); vec3 h = h23(id + float(i) * 31.0 + l0 * 7.0);
     vec3 n = normalize(sNormal + (h * 2.0 - 1.0) * vec3(0.85, 0.0, 0.85));
     float dotp = 1.0 - smoothstep(0.10, 0.38, length(fract(g) - 0.5 - (h.yz - 0.5) * 0.4));
@@ -260,14 +263,20 @@ export const GROUND_SURFACE = /* glsl */`
   // the floor under the snow, and the light that lives in its letters
   float fire = 0.0, hot = 0.0; vec3 lit = vec3(0.0);
   if (r < 26.0) {
-    vec2 bd = sP - uBoss.xy;
-    float flick = 0.55 + 0.45 * sin(uSnowTime * 1.7 + dC.z * 40.0 + dA.z * 6.0) * sin(uSnowTime * 2.9 + sP.x * 0.7 + sP.y * 0.9);
-    float him = length(bd);                                     // brightest around him, a quarter at 12 m, embers beyond
-    fire = uHeat * (mix(0.07, 0.24, 1.0 - smoothstep(10.0, 21.0, him)) + 0.86 * (1.0 - smoothstep(4.0, 12.0, him)) * uBoss.z) * flick;
-    float st = (length(sP - uStep.xy) - uStep.z) / 1.1; fire += uStep.w * exp(-st * st);          // every step of his sends a ring through the coals
-    float wr = length(sP - uHeatWave.xy) - uHeatWave.z; fire += uHeatWave.w * 2.6 * exp(-wr * wr * (wr > 0.0 ? 2.5 : 0.16));
-    fire *= mix(0.40, 1.0, smoothstep(1.3, 2.9, length(sP - uKnight)));                            // your own outline stays readable
-    lit = vec3(1.0, 0.36, 0.05) * fire * 2.6; hot = fire * 1.6;
+    float flick = 0.0;
+    // Phase 1: no heat in the snow and no burning names. Those skips use no steps of the flicker or of the ground below.
+    if (uHeat > 0.0 || uForgive.w > 0.0) {
+      flick = 0.55 + 0.45 * sin(uSnowTime * 1.7 + dC.z * 40.0 + dA.z * 6.0) * sin(uSnowTime * 2.9 + sP.x * 0.7 + sP.y * 0.9);
+      if (uHeat > 0.0) {
+        vec2 bd = sP - uBoss.xy;
+        float him = length(bd);                                 // brightest around him, a quarter at 12 m, embers beyond
+        fire = uHeat * (mix(0.07, 0.24, 1.0 - smoothstep(10.0, 21.0, him)) + 0.86 * (1.0 - smoothstep(4.0, 12.0, him)) * uBoss.z) * flick;
+        float st = (length(sP - uStep.xy) - uStep.z) / 1.1; fire += uStep.w * exp(-st * st);      // every step of his sends a ring through the coals
+        float wr = length(sP - uHeatWave.xy) - uHeatWave.z; fire += uHeatWave.w * 2.6 * exp(-wr * wr * (wr > 0.0 ? 2.5 : 0.16));
+        fire *= mix(0.40, 1.0, smoothstep(1.3, 2.9, length(sP - uKnight)));                        // your own outline stays readable
+        lit = vec3(1.0, 0.36, 0.05) * fire * 2.6; hot = fire * 1.6;
+      }
+    }
     for (int i = 0; i < 3; i++) { vec4 u = uPulse[i]; if (u.w > 0.002) { float k = (length(sP - u.xy) - u.z) / 1.5; k = u.w * exp(-k * k); lit += uPulseCol[i] * k * 1.9; hot += k * 1.5; } }
     if (uForgive.w > 0.0) {
       float g = 1.0 - smoothstep(uForgive.z - 3.0, uForgive.z, length(sP - uForgive.xy)); gStruck = 1.0 - g;

@@ -128,6 +128,7 @@ void main() {
   vec3 light = uAmbient + uMoonTint * (0.35 + 1.5 * m * m * m * m);
   for (int i = 0; i < ${LIGHTS}; i++) {
     vec4 l = uPL[i * 2], k = uPL[i * 2 + 1];
+    if (max(k.r, max(k.g, k.b)) <= 0.0 || l.w <= 0.0) continue;      // empty light slot: adds nothing
     vec3 d = l.xyz - p;
     float d2 = dot(d, d), r = d2 / (l.w * l.w);
     float a = max(0.0, 1.0 - r * r);
@@ -268,6 +269,7 @@ void main() {
   vec3 c = uSmoke;
   for (int i = 0; i < ${LIGHTS}; i++) {
     vec4 l = uPL[i * 2], k = uPL[i * 2 + 1];
+    if (max(k.r, max(k.g, k.b)) <= 0.0 || l.w <= 0.0) continue;      // empty light slot: adds nothing
     vec3 e = l.xyz - vP;
     float d2 = dot(e, e), x = d2 / (l.w * l.w), g = max(0.0, 1.0 - x * x);
     c += k.rgb * (0.45 * g * g / (1.0 + d2));

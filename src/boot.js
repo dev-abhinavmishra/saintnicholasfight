@@ -3,7 +3,7 @@
 const params = new URLSearchParams(location.search);
 const dev = params.has('dev');
 /** Tests start without the "press any key" gate. */
-const noGate = ['auto', 'bot', 'nogate', 'phase', 'practice'].some((name) => params.has(name));
+const noGate = ['auto', 'bot', 'nogate', 'phase', 'practice', 'bench'].some((name) => params.has(name));
 
 const step = (name) => { try { performance.mark('ln:' + name); } catch { /* only a measurement */ } };
 

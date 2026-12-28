@@ -11,9 +11,32 @@ import { VERT, DEPTH, AO, AO_BLUR, DOWN, UP, STREAK, DOF, FINAL, PRESENT, ENLARG
 import { depthUniforms } from './depth.js';
 
 // A lamp is a small glowing body, not a point: without this a lantern hanging 20 cm from a cape or a beard burns it white.
+// Every lamp in the night has decay 2 (the player's lantern 1): write those as multiplies instead of pow(), which costs a lot
+// on every lit pixel. The falloff and cutoff are the same numbers; only the work to get them is smaller.
 {
-  const c = THREE.ShaderChunk, was = '1.0 / max( pow( lightDistance, decayExponent ), 0.01 )';
-  if (c.lights_pars_begin.includes(was)) c.lights_pars_begin = c.lights_pars_begin.replace(was, '1.0 / ( pow( lightDistance, decayExponent ) + 0.5 )');
+  const c = THREE.ShaderChunk, was = 'float distanceFalloff = 1.0 / max( pow( lightDistance, decayExponent ), 0.01 );';
+  if (c.lights_pars_begin.includes(was)) c.lights_pars_begin = c.lights_pars_begin.replace(was,
+    'float distanceFalloff = decayExponent == 2.0 ? 1.0 / ( lightDistance * lightDistance + 0.5 ) : decayExponent == 1.0 ? 1.0 / ( lightDistance + 0.5 ) : 1.0 / ( pow( lightDistance, decayExponent ) + 0.5 );');
+  // One dot product for the distance and the direction, and no square root at all for decay 2 (the cutoff uses squares too).
+  const info = /void getPointLightInfo\( const in PointLight pointLight, const in vec3 geometryPosition, out IncidentLight light \) \{[\s\S]*?\n\t\}/;
+  if (info.test(c.lights_pars_begin)) c.lights_pars_begin = c.lights_pars_begin.replace(info, () => `void getPointLightInfo( const in PointLight pointLight, const in vec3 geometryPosition, out IncidentLight light ) {
+		vec3 lVector = pointLight.position - geometryPosition;
+		float d2 = dot( lVector, lVector );
+		light.direction = lVector * inversesqrt( d2 );
+		light.color = pointLight.color;
+		float att;
+		if ( pointLight.decay == 2.0 ) {
+			att = 1.0 / ( d2 + 0.5 );
+			if ( pointLight.distance > 0.0 ) {
+				float c2 = pointLight.distance * pointLight.distance;
+				att *= pow2( saturate( 1.0 - ( d2 * d2 ) / ( c2 * c2 ) ) );
+			}
+		} else {
+			att = getDistanceAttenuation( sqrt( d2 ), pointLight.distance, pointLight.decay );
+		}
+		light.color *= att;
+		light.visible = ( light.color != vec3( 0.0 ) );
+	}`);
 }
 
 const V3 = (x, y = x, z = x) => new THREE.Vector3(x, y, z);
@@ -38,10 +61,13 @@ function shortLampLoop() {
   const C = THREE.ShaderChunk, src = C.lights_fragment_begin, open = '#pragma unroll_loop_start', close = '#pragma unroll_loop_end';
   const a = src.indexOf(open, src.indexOf('PointLight pointLight;')), b = src.indexOf(close, a);
   if (a < 0 || b < 0 || !src.slice(a, b).includes('getPointLightInfo(')) return;
+  // A lamp with no light (colour times intensity is zero) adds nothing: skip its distance, falloff and BRDF work.
   C.lights_fragment_begin = src.slice(0, a) + `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
 		pointLight = pointLights[ i ];
-		getPointLightInfo( pointLight, geometryPosition, directLight );
-		if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		if ( max( pointLight.color.r, max( pointLight.color.g, pointLight.color.b ) ) > 0.0 ) {
+			getPointLightInfo( pointLight, geometryPosition, directLight );
+			if ( directLight.visible ) RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		}
 	}` + src.slice(b + close.length);
 }
 
@@ -143,8 +169,8 @@ export default function create(G) {
 
   // ---------------------------------------------------------------- materials
   const U = (o) => { const r = {}; for (const k in o) r[k] = { value: o[k] }; return r; };
-  const mDepth = pass('depth', DEPTH, U({ tRaw: null, uNear: 0.1, uFar: 400 }));
-  const aoUniforms = U({ tDepth: null, uTexel: new THREE.Vector2(), uTan: new THREE.Vector2(), uFull: new THREE.Vector2(), uAoRadius: 1.1, uAoPower: 2.3, uCamWorld: new THREE.Matrix4(), tShadow: null, uShadowMat: new THREE.Matrix4(), uCamPos: V3(0), uMoonDir: V3(0, 1, 0), uShaftFar: 46, uShaftHeight: 0.16, uTime: 0, uTaps: 9, uSteps: 0 });
+  const mDepth = pass('depth', DEPTH, U({ tRaw: null, uNear: 0.1, uFar: 400, uRawSize: new THREE.Vector2(1, 1) }));
+  const aoUniforms = U({ tDepth: null, uTexel: new THREE.Vector2(), uTan: new THREE.Vector2(), uFull: new THREE.Vector2(), uDepthSize: new THREE.Vector2(1, 1), uAoRadius: 1.1, uAoPower: 2.3, uCamWorld: new THREE.Matrix4(), tShadow: null, uShadowMat: new THREE.Matrix4(), uCamPos: V3(0), uMoonDir: V3(0, 1, 0), uShaftFar: 46, uShaftHeight: 0.16, uTime: 0, uTaps: 9, uSteps: 0 });
   const mAo = pass('ao + shafts', AO, aoUniforms);
   const mBlur = pass('ao blur', AO_BLUR, U({ tMap: null, uDir: new THREE.Vector2() }));
   const mFirst = pass('bloom first', DOWN, U({ tMap: null, uTexel: new THREE.Vector2(), uThreshold: 1.0, uHaze: 0.035 }), { defines: { FIRST: 1 } });
@@ -272,7 +298,7 @@ export default function create(G) {
 
     const hw = T.depth.width, hh = T.depth.height;
     mDepth.uniforms.tRaw.value = T.scene.depthTexture;
-    mDepth.uniforms.uNear.value = near; mDepth.uniforms.uFar.value = far;
+    mDepth.uniforms.uNear.value = near; mDepth.uniforms.uFar.value = far; mDepth.uniforms.uRawSize.value.set(size.w, size.h);
     draw(mDepth, T.depth);
 
     // contact shadows + moon shafts, both half size, blurred together
@@ -285,7 +311,7 @@ export default function create(G) {
     if (useAo) {
       const a = aoUniforms;
       a.tDepth.value = T.depth.texture;
-      a.uTexel.value.set(1 / hw, 1 / hh); a.uFull.value.set(1 / size.w, 1 / size.h);
+      a.uTexel.value.set(1 / hw, 1 / hh); a.uFull.value.set(1 / size.w, 1 / size.h); a.uDepthSize.value.set(hw, hh);
       const ty = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) / (camera.zoom || 1);
       a.uTan.value.set(ty * camera.aspect, ty);
       a.uCamWorld.value.copy(camera.matrixWorld);

@@ -8,9 +8,9 @@ void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0
 export const DEPTH = /* glsl */`
 precision highp sampler2D;
 in vec2 vUv; out vec4 o;
-uniform sampler2D tRaw; uniform float uNear, uFar;
+uniform sampler2D tRaw; uniform float uNear, uFar; uniform vec2 uRawSize;
 void main() {
-  float d = texelFetch(tRaw, min(ivec2(gl_FragCoord.xy) * 2, textureSize(tRaw, 0) - 1), 0).r;
+  float d = texelFetch(tRaw, min(ivec2(gl_FragCoord.xy) * 2, ivec2(uRawSize) - 1), 0).r;
   o = vec4(uNear * uFar / (uFar - d * (uFar - uNear)), 0.0, 0.0, 1.0);
 }
 `;
@@ -21,7 +21,7 @@ precision highp sampler2D;
 precision highp sampler2DShadow;
 in vec2 vUv; out vec4 o;
 uniform sampler2D tDepth;
-uniform vec2 uTexel, uTan, uFull;   // 1 / half size, tan(half fov) x and y, 1 / full size
+uniform vec2 uTexel, uTan, uFull, uDepthSize;   // 1 / half size, tan(half fov) x and y, 1 / full size, half size in pixels
 uniform float uAoRadius, uAoPower;
 uniform mat4 uCamWorld;
 uniform sampler2DShadow tShadow;
@@ -32,7 +32,7 @@ uniform int uTaps, uSteps;          // 0 = that effect is off
 #define PI 3.14159265
 
 vec3 at(ivec2 p) {                    // the point really seen by that half-size pixel
-  p = clamp(p, ivec2(0), textureSize(tDepth, 0) - 1);
+  p = clamp(p, ivec2(0), ivec2(uDepthSize) - 1);
   float z = texelFetch(tDepth, p, 0).r;
   return vec3(((vec2(p * 2) + 0.5) * uFull * 2.0 - 1.0) * uTan * z, z);
 }

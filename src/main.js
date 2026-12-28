@@ -210,9 +210,13 @@ export async function start({ canvas, ui, mods, entries = [], progress = () => {
     G.lateReady = true;                                  // perf.js: now look once more for shaders that are not built yet
   })();
   const p = G.params;
-  if (p.has('auto') || p.has('phase') || p.has('practice')) {
+  if (p.has('auto') || p.has('phase') || p.has('practice') || p.has('bench')) {
     await late; await G.perf?.finish?.();                // no letter, no title: everything has to be there at once
-    const go = () => G.start({ skipIntro: true, practice: p.has('practice'), phase: Number(p.get('phase')) || 1 });
+    const go = () => {
+      const bench = p.has('bench') && !p.has('practice');
+      G.start({ skipIntro: true, practice: p.has('practice'), phase: Number(p.get('phase')) || 1 });
+      if (bench) import('./bench.js').then((m) => m.run(G)).catch((e) => report('bench', e));
+    };
     if (G.begun) go(); else G.bus.once('begin', go);
   }
   return { begin: () => late };                          // however fast the first key comes, the late ones are ready

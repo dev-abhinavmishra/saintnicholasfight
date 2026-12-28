@@ -69,7 +69,9 @@ answer it, and how far off your timing was.
 | `vercel.json` | static hosting settings for Vercel |
 
 Useful addresses: `index.html?auto=1` starts in the fight, `?phase=2` in its second half, `?practice=1` in practice,
-`?perf` shows what every part of a frame costs.
+`?perf` shows what every part of a frame costs. `?bench=1` runs the fight for 20 seconds (`?benchSec=30` for another
+length, `?q=low|high`, `?res=1` for a fixed resolution) and logs average fps, worst frame and 95th percentile frame time
+to the console.
 
 ## Licence
 

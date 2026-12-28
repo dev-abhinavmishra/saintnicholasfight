@@ -1,0 +1,60 @@
+{
+  "run": "before-high-samevm",
+  "url": "https://pv-48f6b731edc6-agent37-047c4ecd-86d0-47c3-9414-5141b0303fd9.freebuff.site/?bench=1&q=high&res=1&seed=7&benchSec=20",
+  "date": "2026-12-28",
+  "environment": "cloud browser (full browser mode), virtualized; software-class frame times; rerun of unchanged origin/main 7259a17 + harness only on the new runner VM, after the runner restarted",
+  "notes": "errors=1 is boss/sleigh:init \"init took > 20 s\" in the slow environment, not a render error. before-high.png was recaptured from this baseline page with G.time=0 reset so it pairs with after-high.png.",
+  "benchmark": {
+    "started": true,
+    "done": true,
+    "ok": true,
+    "requestedSec": 20,
+    "measuredSec": 24.699,
+    "warmFrames": 2,
+    "tier": "high",
+    "quality": {
+      "tier": "high",
+      "eco": 0,
+      "scale": 1,
+      "msaa": 4,
+      "shadowMap": 2048,
+      "ao": 1,
+      "bloom": true,
+      "dof": true,
+      "godrays": true,
+      "particles": 1,
+      "snow": 1,
+      "fur": 1,
+      "clothHz": 120
+    },
+    "resolution": {
+      "w": 1024,
+      "h": 660,
+      "outW": 1024,
+      "outH": 660
+    },
+    "viewport": {
+      "w": 1024,
+      "h": 659,
+      "dpr": 1
+    },
+    "anchorAtMs": 373993.3,
+    "fightStartedAtMs": 391961.2,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2050 (0x000025AD) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "frames": 4,
+    "avgFps": 0.16,
+    "worstFrameMs": 6516.4,
+    "p95FrameMs": 6516.4,
+    "medianFrameMs": 6099.7,
+    "bestFrameMs": 5949.8,
+    "meanFrameMs": 6174.75,
+    "drawCalls": 123,
+    "triangles": 917428,
+    "programs": 159,
+    "errors": 1,
+    "state": "fight",
+    "phase": 1,
+    "running": false
+  }
+}

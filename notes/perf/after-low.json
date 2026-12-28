@@ -1,0 +1,60 @@
+{
+  "run": "after-low",
+  "url": "https://pv-48f6b731edc6-agent37-047c4ecd-86d0-47c3-9414-5141b0303fd9.freebuff.site/?bench=1&q=low&res=1&seed=7&benchSec=20",
+  "date": "2026-12-28",
+  "environment": "cloud browser (full browser mode), virtualized; reports ANGLE NVIDIA RTX 2050 D3D11 but frame times are software-rendered class; no real GPU measurement",
+  "notes": "Software-class cloud browser (no real GPU). errors=1 is boss/sleigh:init \"init took > 20 s\" in the slow environment, not a render error.",
+  "benchmark": {
+    "started": true,
+    "done": true,
+    "ok": true,
+    "requestedSec": 20,
+    "measuredSec": 22.749,
+    "warmFrames": 2,
+    "tier": "low",
+    "quality": {
+      "tier": "low",
+      "eco": 0,
+      "scale": 1,
+      "msaa": 0,
+      "shadowMap": 1024,
+      "ao": 0,
+      "bloom": true,
+      "dof": false,
+      "godrays": false,
+      "particles": 0.45,
+      "snow": 0.45,
+      "fur": 0.4,
+      "clothHz": 60
+    },
+    "resolution": {
+      "w": 1024,
+      "h": 660,
+      "outW": 1024,
+      "outH": 660
+    },
+    "viewport": {
+      "w": 1024,
+      "h": 659,
+      "dpr": 1
+    },
+    "anchorAtMs": 296396.3,
+    "fightStartedAtMs": 305356.5,
+    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2050 (0x000025AD) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "frames": 7,
+    "avgFps": 0.31,
+    "worstFrameMs": 4166.5,
+    "p95FrameMs": 4166.5,
+    "medianFrameMs": 3116.5,
+    "bestFrameMs": 2699.9,
+    "meanFrameMs": 3249.86,
+    "drawCalls": 107,
+    "triangles": 582849,
+    "programs": 165,
+    "errors": 1,
+    "state": "fight",
+    "phase": 1,
+    "running": false
+  }
+}
