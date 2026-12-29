@@ -190,8 +190,8 @@ cannot be taken here; each frame took 2.5-5.8 s in the software-class renderer, 
 `round2-before-low.png`, `round2-after-low.png` and `round2-after-low-final.png` show the same low-tier
 phase 1 scene with columns, gifts, wreaths, bells, fur, snow and particles present; the boss pose differs because the live fight is not reset
 between captures. The screenshots are visual references, not a pixel-diff pair. High tier was measured but not
-photographed this round. Phase 2 (ember variant) and the end dissolve variant were checked by reading the
-shader math and the state swap; they were not photographed. The ember and dissolve cut-offs use the same
+photographed in round 2 (round 3 below has high phase 2 and dissolve photos). Round 2 did not photograph
+phase 2 or the end dissolve; round 3 below does. The ember and dissolve cut-offs use the same
 `> 0.001` and `> 0` tests as before, including the dissolve guard at exactly zero.
 
 `round2-after-low-final.json` and `round2-after-low-final.png` come from the final tree after the last two
@@ -213,3 +213,103 @@ photographed this round.
   while the driver finishes its work.
 - The tree, cathedral, far world, snow ground and lamps were already merged or instanced enough; merging them
   further would lose culling, LOD, sway or shadow behavior.
+- Round 2 did not photograph phase 2, the end dissolve or high; round 3 below closes those checks.
+
+# Round 3: checks on the pushed build (`603a60a`)
+
+All checks used the same cloud browser (software-class renderer, 1024 x 660, DPR 1). No detail was traded for
+speed. The only code change after the checks is a small picture-neutral edit (two added lines) in
+`src/render/render.js`, described at the end. The full coal-eating moment and that edit were then checked
+once more on low, described below.
+
+## New benchmark runs
+
+| Run | Tier | Frames | Avg fps | Mean ms | Median ms | CPU mean / median / max ms | Draws mean (max) | Triangles mean (max) | Programs | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `round2-before-high.json` | high (before) | 4 | 0.19 | 5358.13 | 5183.2 | 47.125 / 3.5 / 173.9 | 122.5 (123) | 917199 (917418) | 159 | 0 |
+| `round3-after-high.json` | high (final) | 4 | 0.17 | 5866.43 | 5699.7 | 49.65 / 3.8 / 183.2 | 102.5 (103) | 917201 (917416) | 161 | 1 |
+| `round3-after-ultra.json` | ultra (final) | 4 | 0.17 | 5991.43 | 5966.4 | 52.3 / 3.8 / 197.2 | 102.5 (103) | 995802 (996012) | 161 | 1 |
+| `round3-live-bench.json` (Vercel, auto chose high) | high (live) | 4 | 0.17 | 5903.93 | 5616.4 | 12.05 / 3.8 / 34.6 | 102.5 (103) | 917207 (917422) | 160 | 0 |
+
+The single `errors: 1` in the high and ultra runs is recorded in `errorLog` as
+`boss/sleigh:init: init took > 20 s` - the slow software environment, not a render error. All four frames of each
+run rendered and logged samples. Draw calls stay 20 fewer than the high baseline (-16 %), frame time and CPU
+medians still scatter with run noise (high CPU median 3.5 -> 3.8 ms, four samples with one 183.2 ms start-up
+spike). Ultra loads and runs with its full settings (`ao: 2`, `fur: 1`, `shadowMap: 2048`, `msaa: 4`) and
+995,802 mean triangles. No speedup is claimed from these frames.
+
+## Live site check
+
+Opened `https://saintnicholasfight.vercel.app/?bench=1` in the cloud browser. It selected high, started the
+fight, ran the bench and produced output: `window.__BENCH.done: true`, 4 frames, 102.5 mean draw calls,
+917,207 mean triangles, 3.8 ms CPU median, `errors: 0`, empty `errorLog`, `window.__errors` empty, `G.errors`
+empty, WebGL `getError() = 0`, context not lost. The tab was paused by the browser when it went to the
+background after the run (state paused). Console capture started after the run and returned no entries, so the
+written console line was not re-read; the bench JSON output above came from the live page.
+
+## Phase 2 and end dissolve photographs
+
+Phase 2 used the game's own switch: `?phase=2` on the low page (fresh tab, full cinematic), and half health
+(`boss.hp` set below `phase2At`, which the boss brain turns into `G.phase2.begin()`) on the high page after its
+bench. The high page had already stored the full phase 2 as seen, so it played the game's normal short version.
+The end dissolve used the real kill cinematic, started by the game's own `boss:death` event; the camera,
+dissolve cloud and melt shader are the game's, not a mock.
+
+How the shots and states were captured: after the page loaded, the real simulation was advanced with
+`GAME.step(15)` in a loop (fixed 1/60 s steps, no drawing) until the wanted cinematic time or `phase2.active`
+state was reached; then `G.paused = true`, `#ui`, `#boot` and `#dev` were hidden, `G.render.frame(1/60)` drew
+one frame, and the canvas was read with `canvas.toDataURL('image/png')`. The coal shot stepped the full low
+phase 2 until `G.phase2.t` reached about 3.3 s (between the `coal` and `eat` beats). The high phase 2 shot and
+the end dissolve shots used the state triggers named above; the dissolve shots stepped the real kill until
+`G.kill.t` was near 8.95 s (or 9.49 s for the later low frame). The baseline low shots came from the same
+steps against `/tmp/tln-before2` (baseline code) served in the same browser.
+
+| File | What it shows |
+|---|---|
+| `round3-phase2-before-low.png` | baseline low, after phase 2 cinematic, ember 0.58, 108 draws |
+| `round3-phase2-low.png` | final low, after phase 2, ember 0.72, both fur meshes on the ember variant, 109 draws |
+| `round3-phase2-high.png` | final high, after phase 2, ember 0.59, fur shells 12 layers on ember variant, 119 draws |
+| `round3-coal-low.png` | final low with the `render.js` edit, full phase 2, `G.phase2.t = 3.368 s`: the coal close-up, 88 draws, 0 errors |
+| `round3-dissolve-before-low.png` | baseline low, kill cinematic t = 8.994 s, 99 draws |
+| `round3-dissolve-low-match.png` | final low with the `render.js` edit, t = 8.985 s, 87 draws, fur melt patch key confirmed |
+| `round3-dissolve-low.png` | final low (`603a60a`), t = 9.489 s, fur on plain variant, 88 draws |
+| `round3-dissolve-high.png` | final high (`603a60a`), t = 8.985 s, 12 fur layers, 103 draws |
+
+What the comparisons show:
+
+- **The coal scene (`round3-coal-low.png`)**: the full low cinematic at `G.phase2.t = 3.368 s` shows the glowing
+  cracked coal in his gloved hand, his face lit orange, the fur trim of hat and coat, beard, snow on his
+  shoulders, candles and cathedral windows behind. Fur strands and snow detail are present; 0 errors, 0
+  `G.errors`, 88 draws. No baseline coal image was taken; the changes there are covered by the shader code
+  path and the same-scene checks.
+- **Low phase 2, before vs after**: the same burning tree, dark red sky, cathedral, columns, wreaths,
+  garlands and bells, boss coat and fur, snow ground, falling snow and ember storm are visible. Logged ember
+  values were 0.58 before and 0.72 after, and the boss pose is slightly different; every listed element is
+  visible in both shots.
+- **High phase 2 against the low shots**: the same scene elements are visible (burning antlers, glowing sack,
+  red moon, castle, snow, ember light). High logged 12 fur shell layers against low 6, and ran its high AO,
+  shadows and DOF. It played the short phase 2 version, so its pose and camera differ from the low shots.
+- **End dissolve, final low (t = 8.985 s) against baseline low (t = 8.994 s)**: the two frames are the same
+  cinematic moment and match closely: kneeled lower robe with white fur hem on the snow, upper body coming
+  apart with the bright burn edge, snow and gold ember cloud, gift box, knight at right, crozier, columns,
+  wreaths, forest and mountains. Visible differences are small pose differences and the random shapes of the
+  particle cloud; every listed element is in both.
+- **End dissolve, final high (t = 8.985 s) and the later low frame (t = 9.489 s) against baseline low**: the
+  high frame matches the same moment as the baseline pair. At t = 9.489 s the camera is closer and more of
+  the body has gone into the cloud, while the same robe hem, gift, knight, cloud and surroundings remain.
+- **Fur variants and melt patch**: low and high phase 2 logged `FUR_EMBER: 1`, `FUR_DISSOLVE: 0` on both shell
+  meshes. At the end dissolve `uBEmber` was about 0 and the shells were on the plain variant; on the final
+  low page their cache key read `boss-fur-shell|dissolve|camfade`, which confirms the kill cinematic's melt
+  patch (`uDisK`) is on the fur material. The final low page (`render.js` edit included) ran the coal frame
+  and dissolve frame with 0 errors and empty `G.errors`. High and ultra logged only the slow
+  `boss/sleigh:init` message.
+
+No matching baseline high phase 2 or dissolve image was taken (software load time); high was compared with the
+baseline low frames at the same kill time and with the shader code path.
+
+## One extra picture-neutral speed change
+
+`src/render/render.js` now sets `matrixWorldAutoUpdate = false` on the fixed full-screen post quad and its fixed
+orthographic camera, after calling `updateMatrixWorld(true)` once. Their matrices stay identity, so every post
+pass draws the same pixels; the 15-17 post passes no longer run two matrix-world updates each frame. This was
+not re-benchmarked in the browser and makes no claim beyond removing redundant JavaScript work.

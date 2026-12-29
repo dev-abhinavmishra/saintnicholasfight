@@ -94,7 +94,9 @@ export default function create(G) {
   const quad = new THREE.Mesh(quadGeo);
   quad.frustumCulled = false;
   quad.matrixAutoUpdate = false;
+  quad.matrixWorldAutoUpdate = false; quad.updateMatrixWorld(true);       // fixed full-screen quad: its world matrix never changes
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  quadCam.matrixAutoUpdate = false; quadCam.matrixWorldAutoUpdate = false; quadCam.updateMatrixWorld(true);   // same fixed camera for every post pass
   const allPasses = [];
 
   function pass(name, fragmentShader, uniforms, extra = {}) {
