@@ -25,7 +25,7 @@ export const groups = [
 export const schema = [
   // ---------------------------------------------------------------- picture
   {
-    group: 'video', key: 'quality', label: 'Graphics quality', type: 'choice', def: 'auto',
+    group: 'video', key: 'quality', label: 'Graphics quality', type: 'choice', def: 'ultra',
     options: [
       { value: 'auto', label: 'Auto' },
       { value: 'low', label: 'Low' },
@@ -33,7 +33,7 @@ export const schema = [
       { value: 'high', label: 'High' },
       { value: 'ultra', label: 'Ultra' },
     ],
-    help: 'Auto measures this computer and picks for you.',
+    help: 'Ultra is the default. Auto measures this computer and picks for you.',
   },
   {
     group: 'video', key: 'resScale', label: 'Resolution', type: 'choice', def: 'dynamic',

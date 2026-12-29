@@ -1,6 +1,6 @@
 // @module key=qualityCtl order=1
-// Keeps the picture smooth: picks a graphics tier for this computer, then moves the render resolution up and down
-// while the game runs, so that the frame rate holds. The page around it always stays at full size.
+// Keeps the picture smooth: starts on Ultra (or the tier the player chose), or in Auto picks a tier for this computer,
+// then moves the render resolution up and down while the game runs, so that the frame rate holds. The page around it always stays at full size.
 //
 //   import { quality } from './quality.js'
 //   quality.q              live values, read them any time: { tier, scale, shadowMap, msaa, ao, bloom, dof, ... } (see TIERS)
@@ -105,7 +105,7 @@ function recall(gpu) {
   }
 }
 function remember() {
-  if (robot || !dynamic()) return;
+  if (robot || !dynamic() || forcedTier || settings.get('quality') !== 'auto') return; // the record is for Auto only, never over a URL flag
   try {
     localStorage.setItem(STORE, JSON.stringify({ gpu: quality.gpu, tier: autoTier, scale: +q.scale.toFixed(3), eco, at: since }));
   } catch { /* nothing lost: the next start measures again */ }
@@ -115,8 +115,10 @@ function remember() {
 const inBrowser = typeof document !== 'undefined';
 // Automated browsers report frame times that mean nothing: hold still at full resolution there.
 const robot = inBrowser && navigator.webdriver === true && !params.has('dyn');
+const forcedTier = TIERS[params.get('q')] ? params.get('q') : null;
+const forcedRes = params.has('res') ? Math.min(1, Math.max(0.25, Number(params.get('res')) || 1)) : 0;
 const gpuName = inBrowser ? readGpuName() : '';
-const known = recall(gpuName);
+const known = !forcedTier && settings.get('quality') === 'auto' ? recall(gpuName) : null; // what we learned is for Auto only, never over a URL flag
 const since = known ? known.at : Date.now();
 const noChip = /swiftshader|llvmpipe|softpipe|basic render/i.test(gpuName); // everything is drawn by the processor
 const robotScale = noChip ? 0.6 : 1;
@@ -124,8 +126,6 @@ const robotScale = noChip ? 0.6 : 1;
 const guess = guessTier(gpuName);
 let autoTier = robot ? (guess === 'ultra' ? 'high' : guess) : known ? known.tier : guess;
 let eco = known && !robot ? Math.min(1, known.eco | 0) : 0;
-const forcedTier = TIERS[params.get('q')] ? params.get('q') : null;
-const forcedRes = params.has('res') ? Math.min(1, Math.max(0.25, Number(params.get('res')) || 1)) : 0;
 
 const q = { tier: 'high', scale: 1, eco: 0 };
 const listeners = new Set();

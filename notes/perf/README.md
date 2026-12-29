@@ -1,7 +1,7 @@
 # Performance round: The Longest Night
 
 Goal: make the same picture cost less work. No effect, shadow, fur, cloth, particle, snow, polygon or resolution
-setting was lowered. No quality tier and no default-tier rule was changed.
+setting was lowered. No quality tier was changed or lowered. (A later change made Ultra the default tier; see the main README.)
 
 ## Environment and limits
 

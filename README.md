@@ -27,7 +27,7 @@ Every action can be moved to another key or button under Controls. No mouse? J K
 
 ## Graphics quality and URL flags
 
-**Graphics quality** is set in Settings, on the Picture page. The choices are Auto, Low, Medium, High and Ultra. Auto reads the name of your graphics chip and picks a level. The game also lowers the render resolution for a moment when the fight gets heavy, so the frame rate holds; you can choose a fixed resolution in the same place.
+**Graphics quality** is set in Settings, on the Picture page. Until you choose another level, the game starts on Ultra, the highest level, on every computer. The choices are Auto, Low, Medium, High and Ultra. Auto reads the name of your graphics chip and picks a level. The game saves your choice in the browser. The game also lowers the render resolution for a moment when the fight gets heavy, so the frame rate holds; you can choose a fixed resolution in the same place.
 
 | Level | Shadow map | Edge smoothing | Ambient occlusion, depth of field | Motion blur, god rays | Particles, snow, fur |
 |---|---|---|---|---|---|
@@ -45,14 +45,14 @@ URL flags change how the page starts. Join more than one flag with `&`.
 | `?practice=1` | starts in Practice |
 | `?auto=1` | skips the title and starts the fight |
 | `?phase=2` | starts in the second half of the fight |
-| `?q=low`, `?q=medium`, `?q=high`, `?q=ultra` | forces a graphics level (low, medium, high or ultra) |
+| `?q=low`, `?q=medium`, `?q=high`, `?q=ultra` | starts this visit at a graphics level (low, medium, high or ultra) |
 | `?bench=1` | runs the real fight for 20 s and logs frame time, render CPU time, draw calls and triangles to the browser console and to `window.__BENCH` |
 
 `?bench=1` also takes `?benchSec=N` for another length, `?res=1` for a fixed resolution and `?seed=N` to repeat a run. `?perf` shows what each part of a frame costs.
 
 ## Run it on your computer
 
-It is a static page with no build step. You need a desktop browser with WebGL 2 and a keyboard and mouse, or a controller. The game is heavy: turn on hardware acceleration and use a reasonably strong graphics card; a weak built-in chip may be too slow.
+It is a static page with no build step. You need a desktop browser with WebGL 2 and a keyboard and mouse, or a controller. The game is heavy: turn on hardware acceleration and use a reasonably strong graphics card; a weak built-in chip may be too slow. It starts on Ultra; if it is slow, choose a lower level in Settings.
 
 In this folder, run:
 
