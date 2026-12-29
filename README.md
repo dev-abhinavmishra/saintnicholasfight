@@ -34,7 +34,7 @@ Every action can be moved to another key or button under Controls. No mouse? J K
 | Low | 1024 | off | off | off | 45 %, 45 %, 40 % |
 | Medium | 1536 | off | on | god rays only | 75 %, 70 %, 70 % |
 | High | 2048 | 4x | on | on | 100 % |
-| Ultra | 2048 | 4x | stronger | on | 100 % |
+| Ultra | 2048 | 4x | on (AO stronger) | on | 100 % |
 
 MSAA is edge smoothing. Ambient occlusion adds soft shadow in corners and folds. Cloth moves at 60 updates per second on Low, 90 on Medium and 120 on High and Ultra. Ultra also has a larger pixel budget than High.
 
@@ -45,7 +45,7 @@ URL flags change how the page starts. Join more than one flag with `&`.
 | `?practice=1` | starts in Practice |
 | `?auto=1` | skips the title and starts the fight |
 | `?phase=2` | starts in the second half of the fight |
-| `?q=low`, `?q=medium`, `?q=high`, `?q=ultra` | forces a graphics level |
+| `?q=low`, `?q=medium`, `?q=high`, `?q=ultra` | forces a graphics level (low, medium, high or ultra) |
 | `?bench=1` | runs the real fight for 20 s and logs frame time, render CPU time, draw calls and triangles to the browser console and to `window.__BENCH` |
 
 `?bench=1` also takes `?benchSec=N` for another length, `?res=1` for a fixed resolution and `?seed=N` to repeat a run. `?perf` shows what each part of a frame costs.
@@ -74,6 +74,7 @@ It was built and tested in Chrome. Edge, Firefox 113 and Safari 16.4 or later ha
 | `notes/perf/` | the performance report, before and after runs and screenshots |
 | `serve.py` | a small local web server for playing on your computer |
 | `vercel.json` | static hosting settings for Vercel |
+| `LICENSE`, `LICENSES.md` | the MIT licence and the licence notes for other people's work |
 
 ## Credits
 
