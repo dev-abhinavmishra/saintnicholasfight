@@ -160,41 +160,46 @@ cannot be taken here; each frame took 2.5-5.8 s in the software-class renderer, 
 | `round2-before-low.json` | low | 7 | 0.32 | 3087.97 | 2949.9 | 4066.6 | 4.214 / 3.8 / 6.1 | 114.9 (118) | 668327 (702585) | 165 | 1 |
 | `round2-after-low.json` | low | 7 | 0.33 | 3040.34 | 2999.8 | 3416.5 | 5.243 / 3.9 / 13.7 | 97.7 (98) | 702501 (702602) | 161 | 0 |
 | `round2-after-low-run2.json` | low | 7 | 0.34 | 2947.5 | 2933.3 | 3299.8 | 5.157 / 3.4 / 11.8 | 97.7 (98) | 702507 (702602) | 161 | 0 |
+| `round2-after-low-final.json` | low | 7 | 0.33 | 3061.77 | 3233.3 | 3683.3 | 4.0 / 4.0 / 5.0 | 96.3 (98) | 685390 (702585) | 167 | 0 |
 | `round2-before-high.json` | high | 4 | 0.19 | 5358.13 | 5183.2 | 5633 | 47.125 / 3.5 / 173.9 | 122.5 (123) | 917199 (917418) | 159 | 0 |
 | `round2-after-high.json` | high | 4 | 0.18 | 5712.25 | 5716.5 | 5816.4 | 11.2 / 3.9 / 32.6 | 102.5 (103) | 917194 (917410) | 161 | 1 |
 
-- **Draw calls** fell by 17.2 on low (114.9 -> 97.7, -15 %) and by 20.0 on high (122.5 -> 102.5, -16 %),
-  and the per-frame counts are steady (97-98 on low, 101-103 on high). This is the clear, repeatable gain.
-- **Render-step CPU time**: the low median fell from 3.8 ms to 3.4 ms (-11 %) in run 2; run 1 read 3.9 ms.
-  The first one or two frames of each after run contain a warm-up/compile tail (11.8 ms and 7.5 ms on low run 2),
-  so the mean is not a good measure here; the median and the raw `samples[]` are. On high the median read 3.9 ms
-  after against 3.5 ms before, with only four samples and one 32.6 ms outlier after (173.9 ms before): that
-  difference is within the single-run jitter and is not claimed as a gain. The CPU saved by 17-20 fewer draws
-  is small next to the fixed cost of about 15 full-screen post passes.
-- **Triangles**: high mean and max are the same (917,199 -> 917,194; max 917,418 -> 917,410). Low max is the
-  same (702,585 -> 702,602); low mean rose (668,327 -> 702,507) because the merged column ring and graves are
-  no longer culled sector by sector. No geometry was deleted.
+- **Draw calls** fell by 18.6 on low (114.9 -> 96.3, -16 %) and by 20.0 on high (122.5 -> 102.5, -16 %),
+  and the per-frame counts are steady (88-98 on low, 101-103 on high). This is the clear, repeatable gain.
+- **Render-step CPU time** did not show a repeatable median gain in this software browser. Low medians read
+  3.9 ms (run 1), 3.4 ms (run 2) and 4.0 ms (final build) against 3.8 ms before; high read 3.9 ms against 3.5 ms
+  before, with only four samples and one 32.6 ms outlier after (173.9 ms before). The first one or two frames of
+  an after run can contain a warm-up tail (11.8 ms and 7.5 ms on low run 2), so the mean is not a good measure
+  here; the median and the raw `samples[]` are. The CPU saved by 17-20 fewer draws is small next to the fixed
+  cost of about 15 full-screen post passes, and the scatter between runs is of the same size.
+- **Triangles**: high mean and max are the same (917,199 -> 917,194; max 917,418 -> 917,410). Low final max
+  is the same as baseline (702,585); low final mean rose (668,327 -> 685,390, with one 582,843 frame when the
+  camera culled more) because the merged column ring, graves and bell quarters are no longer culled sector by
+  sector or quarter by quarter. No geometry was deleted.
 - **FPS and frame time** are noise in this software renderer: low 0.32 -> 0.34 fps, high 0.19 -> 0.18 fps. No
   speedup is claimed from these.
-- **Programs**: 161 after on both tiers; baseline low counted 165 and baseline high 159. Program count depends
-  on warm-up timing and on the two new fur variants, so it is not used as a gain here.
-- **Errors**: 0 in the after-low runs. The before-low and after-high runs each have `errors: 1`; those two JSON
-  files store only the count. The bench now saves the messages in `errorLog`.
+- **Programs**: the final low build counted 167 = 165 baseline + the two fur variants; the high after run
+  counted 161 = 159 baseline + the same two variants (the earlier after-low runs counted 161, so not all queued
+  variants had finished compiling in those windows). Program count is not used as a gain here.
+- **Errors**: 0 in all three after-low runs, with an empty `errorLog` in the final run. The before-low and
+  after-high runs each have `errors: 1`; those two JSON files store only the count. The bench now saves the
+  messages in `errorLog`.
 
 ## Visual check and limits
 
-`round2-before-low.png` and `round2-after-low.png` show the same low-tier phase 1 scene with columns, gifts,
-wreaths, bells, fur, snow and particles present; the boss pose differs because the live fight is not reset
+`round2-before-low.png`, `round2-after-low.png` and `round2-after-low-final.png` show the same low-tier
+phase 1 scene with columns, gifts, wreaths, bells, fur, snow and particles present; the boss pose differs because the live fight is not reset
 between captures. The screenshots are visual references, not a pixel-diff pair. High tier was measured but not
 photographed this round. Phase 2 (ember variant) and the end dissolve variant were checked by reading the
 shader math and the state swap; they were not photographed. The ember and dissolve cut-offs use the same
 `> 0.001` and `> 0` tests as before, including the dissolve guard at exactly zero.
 
-The `round2-after-low-run2.json`, `round2-after-high.json` and the two low screenshots were taken before two
-small exactness fixes: the per-quarter thinning of the merged garland needles, and the `sign()` guards for the
-ember and dissolve cut-offs. Those fixes do not change draw counts, shell counts or the phase 1 shader that the
-bench runs, but the final tree is checked by syntax and harness tests, not by another timed run. The saved JSON
-files from those runs do not have the later `errorLog` field.
+`round2-after-low-final.json` and `round2-after-low-final.png` come from the final tree after the last two
+small exactness fixes (per-quarter thinning of the merged garland needles, and the `sign()` guards for the
+ember and dissolve cut-offs): 7 frames, `errors: 0`, empty `errorLog`. `round2-after-low-run2.json`,
+`round2-after-high.json` and the two earlier low screenshots were taken before those fixes; their JSON files
+do not have the `errorLog` field. High tier was not run again after the two fixes, and its after run was not
+photographed this round.
 
 ## Open items after round 2
 
