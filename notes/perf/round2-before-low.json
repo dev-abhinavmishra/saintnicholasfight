@@ -1,0 +1,104 @@
+{
+  "started": true,
+  "done": true,
+  "ok": true,
+  "requestedSec": 20,
+  "measuredSec": 21.616,
+  "warmFrames": 2,
+  "tier": "low",
+  "quality": {
+    "tier": "low",
+    "eco": 0,
+    "scale": 1,
+    "msaa": 0,
+    "shadowMap": 1024,
+    "ao": 0,
+    "bloom": true,
+    "dof": false,
+    "godrays": false,
+    "particles": 0.45,
+    "snow": 0.45,
+    "fur": 0.4,
+    "clothHz": 60
+  },
+  "resolution": {
+    "w": 1024,
+    "h": 660,
+    "outW": 1024,
+    "outH": 660
+  },
+  "viewport": {
+    "w": 1024,
+    "h": 659,
+    "dpr": 1
+  },
+  "anchorAtMs": 347801.9,
+  "fightStartedAtMs": 356270.7,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2050 (0x000025AD) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 7,
+  "avgFps": 0.32,
+  "worstFrameMs": 4066.6,
+  "p95FrameMs": 4066.6,
+  "medianFrameMs": 2949.9,
+  "bestFrameMs": 2516.6,
+  "meanFrameMs": 3087.97,
+  "renderCpuMs": 4.214,
+  "renderCpuMedianMs": 3.8,
+  "renderCpuMaxMs": 6.1,
+  "drawCalls": 117,
+  "drawCallsMean": 114.9,
+  "drawCallsMax": 118,
+  "triangles": 702523,
+  "trianglesMean": 668327,
+  "trianglesMax": 702585,
+  "programs": 165,
+  "samples": [
+    {
+      "frameMs": 4066.6,
+      "renderCpuMs": 4.6,
+      "drawCalls": 118,
+      "triangles": 702393
+    },
+    {
+      "frameMs": 3849.8,
+      "renderCpuMs": 3.4,
+      "drawCalls": 118,
+      "triangles": 702509
+    },
+    {
+      "frameMs": 2949.9,
+      "renderCpuMs": 3.8,
+      "drawCalls": 118,
+      "triangles": 702585
+    },
+    {
+      "frameMs": 2666.5,
+      "renderCpuMs": 6,
+      "drawCalls": 108,
+      "triangles": 582909
+    },
+    {
+      "frameMs": 2516.6,
+      "renderCpuMs": 6.1,
+      "drawCalls": 118,
+      "triangles": 702517
+    },
+    {
+      "frameMs": 3016.5,
+      "renderCpuMs": 2.7,
+      "drawCalls": 107,
+      "triangles": 582853
+    },
+    {
+      "frameMs": 2549.9,
+      "renderCpuMs": 2.9,
+      "drawCalls": 117,
+      "triangles": 702523
+    }
+  ],
+  "errors": 1,
+  "state": "fight",
+  "phase": 1,
+  "running": false
+}

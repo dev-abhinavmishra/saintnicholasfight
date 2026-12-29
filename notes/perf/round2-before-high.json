@@ -1,0 +1,86 @@
+{
+  "started": true,
+  "done": true,
+  "ok": true,
+  "requestedSec": 20,
+  "measuredSec": 21.433,
+  "warmFrames": 2,
+  "tier": "high",
+  "quality": {
+    "tier": "high",
+    "eco": 0,
+    "scale": 1,
+    "msaa": 4,
+    "shadowMap": 2048,
+    "ao": 1,
+    "bloom": true,
+    "dof": true,
+    "godrays": true,
+    "particles": 1,
+    "snow": 1,
+    "fur": 1,
+    "clothHz": 120
+  },
+  "resolution": {
+    "w": 1024,
+    "h": 660,
+    "outW": 1024,
+    "outH": 660
+  },
+  "viewport": {
+    "w": 1024,
+    "h": 659,
+    "dpr": 1
+  },
+  "anchorAtMs": 453851.8,
+  "fightStartedAtMs": 470467.9,
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2050 (0x000025AD) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "frames": 4,
+  "avgFps": 0.19,
+  "worstFrameMs": 5633,
+  "p95FrameMs": 5633,
+  "medianFrameMs": 5183.2,
+  "bestFrameMs": 5083.1,
+  "meanFrameMs": 5358.13,
+  "renderCpuMs": 47.125,
+  "renderCpuMedianMs": 3.5,
+  "renderCpuMaxMs": 173.9,
+  "drawCalls": 123,
+  "drawCallsMean": 122.5,
+  "drawCallsMax": 123,
+  "triangles": 917418,
+  "trianglesMean": 917199,
+  "trianglesMax": 917418,
+  "programs": 159,
+  "samples": [
+    {
+      "frameMs": 5083.1,
+      "renderCpuMs": 7.6,
+      "drawCalls": 121,
+      "triangles": 917028
+    },
+    {
+      "frameMs": 5533.2,
+      "renderCpuMs": 173.9,
+      "drawCalls": 123,
+      "triangles": 917068
+    },
+    {
+      "frameMs": 5633,
+      "renderCpuMs": 3.5,
+      "drawCalls": 123,
+      "triangles": 917280
+    },
+    {
+      "frameMs": 5183.2,
+      "renderCpuMs": 3.5,
+      "drawCalls": 123,
+      "triangles": 917418
+    }
+  ],
+  "errors": 0,
+  "state": "fight",
+  "phase": 1,
+  "running": false
+}

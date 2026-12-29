@@ -733,11 +733,21 @@ export default function create(G) {
       }
     }
   });
-  for (const name in heaps) {
-    if (!heaps[name].length) continue;
-    const mesh = add(stamp(heaps[name], name), name[0] === 'r', name);
-    for (const c of cols) if (name === 'ring ' + sectorOf(Math.atan2(c.x, c.z))) c.mesh = mesh;
+  // Merge the six ring sectors into one mesh and the four grave sectors into one: two draw calls instead of ten.
+  // Column half-vertex ranges are shifted by the vertex count of the sectors merged before them, so bury() still works.
+  const ringJobs = [];
+  let ringBase = 0;
+  for (let k = 0; k < SECTORS; k++) {
+    const jobs = heaps['ring ' + k];
+    for (const c of cols) if (c.from !== undefined && sectorOf(Math.atan2(c.x, c.z)) === k) { c.from += ringBase; c.to += ringBase; }
+    ringJobs.push(...jobs);
+    for (const j of jobs) ringBase += j.a.n;
   }
+  const ringMesh = ringJobs.length ? add(stamp(ringJobs, 'ring'), true, 'ring') : null;
+  if (ringMesh) for (const c of cols) if (c.from !== undefined) c.mesh = ringMesh;
+  const graveJobs = [];
+  for (let k = 0; k < 4; k++) graveJobs.push(...heaps['graves ' + k]);
+  if (graveJobs.length) add(stamp(graveJobs, 'graves'), false, 'graves');
 
   root.updateMatrixWorld(true);
   G.scene.add(root);

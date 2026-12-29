@@ -441,17 +441,19 @@ void main() {
   });
 
   // ---------- instances ----------
-  const quarter = (r) => { const m = r.b || r.a; return (r.a[0] + m[0] >= 0 ? 0 : 1) + (r.a[2] + m[2] >= 0 ? 0 : 2); };
+  const tmpV = new THREE.Vector3();
+  const quarterOf = (r) => { const m = r.b || r.a; return (r.a[0] + m[0] >= 0 ? 0 : 1) + (r.a[2] + m[2] >= 0 ? 0 : 2); };
   const weld = (geo) => (geo.index ? geo : mergeVertices(geo, 1e-4));                   // shared corners run the rope shader once
-  const quarters = (geo, list, mat, name, one = weld(geo)) => [0, 1, 2, 3].map((q) => {
-    const mine = list.filter((v) => quarter(ropes[v[0]]) === q); if (!mine.length) return null;
-    const mesh = instanced(one, mine, mat, name), box = new THREE.Box3();
-    for (const r of ropes) if (quarter(r) === q) { box.expandByPoint(tmpV.fromArray(r.a)); if (r.b) box.expandByPoint(tmpV.fromArray(r.b)); }
+  // One draw per kind of rope dressing: all four quarters share the same geometry, shader and bounds,
+  // so the whole ring goes in one instanced call instead of four.
+  const quarters = (geo, list, mat, name, one = weld(geo)) => {
+    if (!list.length) return [];
+    const mesh = instanced(one, list, mat, name), box = new THREE.Box3();
+    for (const r of ropes) { box.expandByPoint(tmpV.fromArray(r.a)); if (r.b) box.expandByPoint(tmpV.fromArray(r.b)); }
     box.min.y = 0; box.expandByScalar(2.2);
     mesh.geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); mesh.frustumCulled = true;
-    return mesh;
-  }).filter(Boolean);
-  const tmpV = new THREE.Vector3();
+    return [mesh];
+  };
   const instanced = (geo, list, mat, name) => {
     geo = weld(geo);
     const g = new THREE.InstancedBufferGeometry();
@@ -483,6 +485,16 @@ void main() {
   }
   for (let i = sprigs.length - 1; i > 0; i--) { const j = Math.floor(rnd(i + 1)), t = sprigs[i]; sprigs[i] = sprigs[j]; sprigs[j] = t; }   // a lower quality thins them out evenly
   const needles = quarters(sprigGeometry(), sprigs, needleMat, 'garland needles');
+  // One needle mesh, but the same thinning as before the four quarters became one draw: keep the first count * k sprigs of each quarter.
+  const thinNeedles = (m, k) => {
+    if (!m) return;
+    const a = m.geometry.attributes.aRope, b = m.geometry.attributes.aVar, aa = a.array, bb = b.array; let o = 0;
+    for (let q = 0; q < 4; q++) {
+      const mine = sprigs.filter((v) => quarterOf(ropes[v[0]]) === q), keep = Math.floor(mine.length * k);
+      for (let i = 0; i < keep; i++) { aa.set(mine[i].slice(0, 4), o * 4); bb.set(mine[i].slice(4, 8), o * 4); o++; }
+    }
+    a.needsUpdate = b.needsUpdate = true; m.geometry.instanceCount = o;
+  };
   instanced(new THREE.OctahedronGeometry(1.15, 0), bulbs, lightMat, 'garland lights');
   instanced(ornamentGeometry(), ornaments, ropedMat, 'bows and sleigh bells');
   quarters(linkGeometry(), links.filter((v) => !LOW.some((c) => chains[c].row === v[0])), ropedMat, 'chain links');
@@ -882,7 +894,7 @@ void main() {
   bus.on('column:break', (e) => { if (e && e.i >= 0) drop(e.i); });
   bus.on('quality', (e) => {
     const k = e?.level === 'low' ? 0.5 : e?.level === 'medium' ? 0.75 : 1;
-    for (const m of needles) m.geometry.instanceCount = Math.floor(m.geometry.attributes.aRope.count * k);
+    for (const m of needles) thinNeedles(m, k);
   });
   resetAll();
   return api;

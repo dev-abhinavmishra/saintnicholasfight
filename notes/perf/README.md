@@ -105,3 +105,106 @@ environment init timeout above.
   lighting), which was not done in this round. None of that may lower visual detail.
 - Phase 2 (burning names / snow heat path) was checked by reading the guard against the uniform writes, not
   photographed; all benchmark runs and screenshots are phase 1.
+
+# Round 2: draw calls, CPU time of the render step, and cheaper per-pixel work
+
+The goal of this round is the same picture with fewer draw calls, less CPU work in the render step and less
+per-pixel work in snow, fur, weather and the fur shells. No shell, fur layer, shadow, cloth, particle, snowflake,
+vertex, triangle, light or resolution level was removed. No quality tier, default tier rule or shadow map size
+was changed.
+
+## What changed
+
+1. **Static props merged (`src/world/props.js`)**. The six column-ring sectors and the four grave sectors now
+   each become one mesh: 10 draw calls become 2. Column half-vertex ranges are shifted by the vertex count of the
+   sectors merged before them, so columns still break and bury in the same way. Geometry and placement are
+   unchanged. Because the whole ring is one mesh, sectors that were off screen before are now drawn; the maximum
+   triangle count stays the same, the mean can rise slightly.
+2. **Bells and garland needles merged (`src/world/bells.js`)**. The four quarter meshes of each rope-dressed kind
+   now share one instanced mesh per kind. Roped kinds go from 14 to 5 draw calls, fir needles from 4 to 1; total
+   bells draws go from 21 to 9. Instances, geometry and shader are the same. Each merged mesh now has one
+   whole-ring bounding sphere, so the four quarters are no longer culled separately (like props, maximum
+   triangles stay the same and the mean can rise). Quality thinning of the garland needles still keeps the first
+   `count * k` sprigs of each quarter, as it did with four meshes.
+3. **Fur shader variants (`src/boss/fur.js`, `src/boss/body.js`)**. The strand discard moved to the start of the
+   fragment shader, before the light loop and output work. The normal is `normalize(vNormal)` for these
+   FrontSide shells, with no facing branch. Ember (phase 2) and dissolve (his end) are now compile-time defines:
+   three small programs (plain, ember, ember + dissolve) replace the `uBEmber > 0.001` and `uBDissolve > 0`
+   fragment branches. The two extra variants go through the normal warm-up queue, which compiles them on the
+   real scene and draws them once into a 16 x 16 target, so they link behind the loading screen. `syncFurState`
+   runs in `body.late()` after all uniform writers and swaps the mesh material only when the state changes. All
+   fur layers stay (low 6, high 12, ultra 16), the hit ring, wind, snow, soot and glow math are unchanged, and
+   `castShadow` stays false on every shell.
+4. **Snow particles and weather lights (`src/world/weather.js`)**. A snowflake that the density test hides now
+   leaves the clip volume in the vertex shader before wind, wake, wave and light work; the fragment `alpha` no
+   longer repeats that test. `readLights()` clears only the light slots that just went dark. Every visible flake,
+   every bright flake and every light is the same.
+5. **Benchmark log (`src/bench.js`, `README.md`)**. `?bench=1` now records the CPU time of `G.render.frame()` per
+   frame (mean, median, max), draw calls and triangles (mean, max), program count, per-frame samples in
+   `window.__BENCH.samples` and the error messages in `errorLog`; the console line shows the new fields too.
+
+Already merged or instanced before this round, and left alone: snow ground (1 draw), cathedral (3 draws), far
+world (5 draws), lamps (5 draws), tree (boughs, trunk, wax, glass, chain and star already instanced plus effect
+passes), wrecks (3 LOD parts), boss fur (2 draws). Merging these more would remove culling or LOD, or break the
+sway, shadow or fur layer counts.
+
+## Round 2 results
+
+The baseline is `main` at `837058b` with only the new `src/bench.js` copied in. Both sides ran in the same cloud
+browser as before, 1024 x 660, `?bench=1&q=<tier>&res=1&seed=7&benchSec=20`. Real graphics chip timings still
+cannot be taken here; each frame took 2.5-5.8 s in the software-class renderer, so only 7 frames on low and
+4 frames on high fit in the window. All raw runs are saved in this folder.
+
+| Run | Tier | Frames | Avg fps | Mean ms | Median ms | p95 / worst ms | CPU mean / median / max ms | Draws mean (max) | Triangles mean (max) | Programs | Errors |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `round2-before-low.json` | low | 7 | 0.32 | 3087.97 | 2949.9 | 4066.6 | 4.214 / 3.8 / 6.1 | 114.9 (118) | 668327 (702585) | 165 | 1 |
+| `round2-after-low.json` | low | 7 | 0.33 | 3040.34 | 2999.8 | 3416.5 | 5.243 / 3.9 / 13.7 | 97.7 (98) | 702501 (702602) | 161 | 0 |
+| `round2-after-low-run2.json` | low | 7 | 0.34 | 2947.5 | 2933.3 | 3299.8 | 5.157 / 3.4 / 11.8 | 97.7 (98) | 702507 (702602) | 161 | 0 |
+| `round2-before-high.json` | high | 4 | 0.19 | 5358.13 | 5183.2 | 5633 | 47.125 / 3.5 / 173.9 | 122.5 (123) | 917199 (917418) | 159 | 0 |
+| `round2-after-high.json` | high | 4 | 0.18 | 5712.25 | 5716.5 | 5816.4 | 11.2 / 3.9 / 32.6 | 102.5 (103) | 917194 (917410) | 161 | 1 |
+
+- **Draw calls** fell by 17.2 on low (114.9 -> 97.7, -15 %) and by 20.0 on high (122.5 -> 102.5, -16 %),
+  and the per-frame counts are steady (97-98 on low, 101-103 on high). This is the clear, repeatable gain.
+- **Render-step CPU time**: the low median fell from 3.8 ms to 3.4 ms (-11 %) in run 2; run 1 read 3.9 ms.
+  The first one or two frames of each after run contain a warm-up/compile tail (11.8 ms and 7.5 ms on low run 2),
+  so the mean is not a good measure here; the median and the raw `samples[]` are. On high the median read 3.9 ms
+  after against 3.5 ms before, with only four samples and one 32.6 ms outlier after (173.9 ms before): that
+  difference is within the single-run jitter and is not claimed as a gain. The CPU saved by 17-20 fewer draws
+  is small next to the fixed cost of about 15 full-screen post passes.
+- **Triangles**: high mean and max are the same (917,199 -> 917,194; max 917,418 -> 917,410). Low max is the
+  same (702,585 -> 702,602); low mean rose (668,327 -> 702,507) because the merged column ring and graves are
+  no longer culled sector by sector. No geometry was deleted.
+- **FPS and frame time** are noise in this software renderer: low 0.32 -> 0.34 fps, high 0.19 -> 0.18 fps. No
+  speedup is claimed from these.
+- **Programs**: 161 after on both tiers; baseline low counted 165 and baseline high 159. Program count depends
+  on warm-up timing and on the two new fur variants, so it is not used as a gain here.
+- **Errors**: 0 in the after-low runs. The before-low and after-high runs each have `errors: 1`; those two JSON
+  files store only the count. The bench now saves the messages in `errorLog`.
+
+## Visual check and limits
+
+`round2-before-low.png` and `round2-after-low.png` show the same low-tier phase 1 scene with columns, gifts,
+wreaths, bells, fur, snow and particles present; the boss pose differs because the live fight is not reset
+between captures. The screenshots are visual references, not a pixel-diff pair. High tier was measured but not
+photographed this round. Phase 2 (ember variant) and the end dissolve variant were checked by reading the
+shader math and the state swap; they were not photographed. The ember and dissolve cut-offs use the same
+`> 0.001` and `> 0` tests as before, including the dissolve guard at exactly zero.
+
+The `round2-after-low-run2.json`, `round2-after-high.json` and the two low screenshots were taken before two
+small exactness fixes: the per-quarter thinning of the merged garland needles, and the `sign()` guards for the
+ember and dissolve cut-offs. Those fixes do not change draw counts, shell counts or the phase 1 shader that the
+bench runs, but the final tree is checked by syntax and harness tests, not by another timed run. The saved JSON
+files from those runs do not have the later `errorLog` field.
+
+## Open items after round 2
+
+- Real graphics chip numbers are still not available here. On a real graphics chip the 17-20 fewer draw calls
+  should matter more than in this software browser, but that must be measured on real hardware.
+- Render-step CPU medians improve on low and are noise on high with four frames. A longer bench on real hardware
+  is needed to confirm the CPU gain at high.
+- Merged props remove per-sector culling, so hidden sectors cost vertices; this raises the low mean triangle
+  count and slightly increases vertex work in the vertex stage, with no change in visible detail.
+- The two extra fur programs are compiled during warm-up; the first frame after loading can still be slower
+  while the driver finishes its work.
+- The tree, cathedral, far world, snow ground and lamps were already merged or instanced enough; merging them
+  further would lose culling, LOD, sway or shadow behavior.

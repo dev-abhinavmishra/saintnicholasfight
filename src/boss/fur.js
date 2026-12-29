@@ -13,9 +13,15 @@ export const furUniforms = {
   uFurHit: { value: new THREE.Vector4(0, -99, 0, 9) }, uFurHitDir: { value: new THREE.Vector4() },   // where the blade landed (world) + seconds since; its direction + force
 };
 
-function material(layers) {
+// Program variants resolved once per draw instead of uniform branches in every fragment:
+//   0 plain (no ember, no dissolve), 1 ember (phase 2), 2 ember + dissolve (his end). Every shell keeps the same output.
+function material(key = 0) {
+  const emberOn = !!(key & 1), dissolveOn = !!(key & 2);
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   mat.name = 'boss_fur_shell';
+  mat.defines = {};
+  if (emberOn) mat.defines.FUR_EMBER = 1;
+  if (dissolveOn) mat.defines.FUR_DISSOLVE = 1;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, boss, wind.uniforms, furUniforms);
     s.vertexShader = s.vertexShader
@@ -45,8 +51,10 @@ float fHash( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1130, 0.0973 ) ); p += do
 float fNoise( vec3 p ) { vec3 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
   return mix( mix( mix( fHash( i ), fHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( fHash( i + vec3( 0, 1, 0 ) ), fHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
     mix( mix( fHash( i + vec3( 0, 0, 1 ) ), fHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( fHash( i + vec3( 0, 1, 1 ) ), fHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
-vec3 furGlow = vec3( 0.0 ); float furChar = 0.0, furCoal = 0.0;`)
-      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+vec3 furGlow = vec3( 0.0 ); float furChar = 0.0, furCoal = 0.0;
+float furRoot, furLock, furWide, furR, furQ;`)
+      // Discard first, before the light loop and the output work; the strand pattern is kept for the colour step.
+      .replace('#include <clipping_planes_fragment>', /* glsl */`#include <clipping_planes_fragment>
 {
   vec3 n = normalize( vFurN ), down = normalize( vec3( 0.0, -1.0, 0.0 ) + n * n.y + vec3( 1e-3 ) );
   // locks: clumps drawn out along the way the fur is combed; every strand of a lock leans to its middle
@@ -55,20 +63,35 @@ vec3 furGlow = vec3( 0.0 ); float furChar = 0.0, furCoal = 0.0;`)
   vec3 c = floor( g ), f = fract( g ) - 0.5; float r = fHash( c ), q = fHash( c + 19.7 ); f -= ( vec3( r, q, fract( r * 7.3 ) ) - 0.5 ) * 0.4; f -= n * dot( f, n );
   float tall = mix( 0.35 + 0.65 * q, 0.80, far ) * ( 0.42 + 0.80 * smoothstep( 0.15, 0.75, lock ) ) * ( 0.80 + 0.35 * wide );
   if ( vH > tall || length( f ) > mix( 0.66 * ( 1.0 - 0.85 * vH / max( tall, 0.02 ) ) + 0.06, 0.74, far ) ) discard;
-  float root = smoothstep( 0.0, 0.85, vH / max( tall, 0.05 ) );
-  if ( uBDissolve > 0.0 && vFur.y * 0.168 + fNoise( vFur * 5.0 ) * 0.40 - uBDissolve * 1.46 - 0.07 + ( r - 0.5 ) * 0.05 < 0.0 ) discard;
-  diffuseColor.rgb *= mix( 0.24, 1.30, root ) * ( 0.78 + 0.40 * r ) * mix( 0.74, 1.10, lock );
-  // powder snow caught in the tips where the fur faces the sky
-  float snow = smoothstep( 0.25, 0.85, vFurW.y + ( wide - 0.5 ) * 0.9 + ( lock - 0.5 ) * 0.5 ) * smoothstep( 0.45, 0.9, vH ) * uBSnow * ( 1.0 - smoothstep( 0.0, 0.5, uBEmber ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.50, 0.65 ), 0.62 * snow );
-  float soot = uBDamage * smoothstep( 0.35, 0.75, wide + 0.35 * smoothstep( 1.6, 0.2, vFur.y ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.0085, 0.0065, 0.0055 ), 0.65 * soot );
-  if ( uBEmber > 0.001 ) { // singed near the furnace: dark roots with coals between them, a few tips still burning
-    float eaten = fNoise( vFur * 13.0 + 3.0 ) * 0.62 + lock * 0.38; furChar = smoothstep( 0.36, 0.56, eaten ); furCoal = smoothstep( 0.10, 0.0, abs( eaten - 0.40 ) ) * ( 1.0 - 0.7 * root ) * ( 0.65 + 0.35 * sin( uBTime * 3.1 + eaten * 30.0 + vFur.y * 6.0 ) );
-    float core = smoothstep( 1.55, 0.25, length( ( vFur - uBHeart ) * vec3( 0.95, 0.80, 0.90 ) ) ) * uBEmber, beat = 0.7 + 0.3 * sin( uBTime * 2.6 - vFur.y * 5.0 );
-    diffuseColor.rgb *= 1.0 - 0.72 * core * smoothstep( 0.30, 0.62, wide + 0.2 * r );
-    furGlow += vec3( 1.0, 0.13, 0.014 ) * core * ( 1.0 - root ) * 1.5 * beat; furGlow += vec3( 1.0, 0.34, 0.06 ) * step( 0.982, r ) * smoothstep( 0.95, 1.0, root ) * smoothstep( 0.05, 0.5, core ) * 5.0 * ( 0.5 + 0.5 * sin( uBTime * 9.0 + q * 40.0 ) );
+  #ifdef FUR_DISSOLVE
+  {
+    float off = 1000.0 * ( 1.0 - clamp( sign( uBDissolve ), 0.0, 1.0 ) );   // no discard while uBDissolve is 0
+    if ( vFur.y * 0.168 + fNoise( vFur * 5.0 ) * 0.40 - uBDissolve * 1.46 - 0.07 + ( r - 0.5 ) * 0.05 + off < 0.0 ) discard;
   }
+  #endif
+  furRoot = smoothstep( 0.0, 0.85, vH / max( tall, 0.05 ) ); furLock = lock; furWide = wide; furR = r; furQ = q;
 }`)
+      .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+{
+  diffuseColor.rgb *= mix( 0.24, 1.30, furRoot ) * ( 0.78 + 0.40 * furR ) * mix( 0.74, 1.10, furLock );
+  // powder snow caught in the tips where the fur faces the sky
+  float snow = smoothstep( 0.25, 0.85, vFurW.y + ( furWide - 0.5 ) * 0.9 + ( furLock - 0.5 ) * 0.5 ) * smoothstep( 0.45, 0.9, vH ) * uBSnow * ( 1.0 - smoothstep( 0.0, 0.5, uBEmber ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.42, 0.50, 0.65 ), 0.62 * snow );
+  float soot = uBDamage * smoothstep( 0.35, 0.75, furWide + 0.35 * smoothstep( 1.6, 0.2, vFur.y ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.0085, 0.0065, 0.0055 ), 0.65 * soot );
+}
+#ifdef FUR_EMBER
+{ // singed near the furnace: dark roots with coals between them, a few tips still burning
+  float emberOn = clamp( sign( uBEmber - 0.001 ), 0.0, 1.0 );   // same cut as the old if ( uBEmber > 0.001 )
+  float eaten = fNoise( vFur * 13.0 + 3.0 ) * 0.62 + furLock * 0.38, charA = smoothstep( 0.36, 0.56, eaten ) * emberOn;
+  furChar = charA; furCoal = smoothstep( 0.10, 0.0, abs( eaten - 0.40 ) ) * ( 1.0 - 0.7 * furRoot ) * ( 0.65 + 0.35 * sin( uBTime * 3.1 + eaten * 30.0 + vFur.y * 6.0 ) ) * emberOn;
+  float core = smoothstep( 1.55, 0.25, length( ( vFur - uBHeart ) * vec3( 0.95, 0.80, 0.90 ) ) ) * uBEmber * emberOn, beat = 0.7 + 0.3 * sin( uBTime * 2.6 - vFur.y * 5.0 );
+  diffuseColor.rgb *= 1.0 - 0.72 * core * smoothstep( 0.30, 0.62, furWide + 0.2 * furR );
+  furGlow += vec3( 1.0, 0.13, 0.014 ) * core * ( 1.0 - furRoot ) * 1.5 * beat; furGlow += vec3( 1.0, 0.34, 0.06 ) * step( 0.982, furR ) * smoothstep( 0.95, 1.0, furRoot ) * smoothstep( 0.05, 0.5, core ) * 5.0 * ( 0.5 + 0.5 * sin( uBTime * 9.0 + furQ * 40.0 ) );
+}
+#endif`)
+      // FrontSide shells: the view-space normal is just the interpolated normal, with no facing test.
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal );')
+      .replace('#include <normal_fragment_maps>', '')
       .replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
 {
   float fr = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ); float fl = dot( normal, vec3( -0.40, 0.38, 0.835 ) ) * 0.5 + 0.5;
@@ -85,8 +108,25 @@ vec3 furGlow = vec3( 0.0 ); float furChar = 0.0, furCoal = 0.0;`)
 }
 #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'boss-fur-shell';
+  mat.customProgramCacheKey = () => 'boss-fur-shell' + (emberOn ? '-e' : '') + (dissolveOn ? '-d' : '');
   return mat;
+}
+
+const variantMats = [];
+function variant(key) { return variantMats[key] || (variantMats[key] = material(key)); }
+let stateKey = 0;
+export function syncFurState(meshes) {
+  const key = boss.uBDissolve.value > 0 ? 2 : boss.uBEmber.value > 0.001 ? 1 : 0;
+  if (key === stateKey) return;
+  stateKey = key;
+  const mat = variant(key);
+  for (const m of meshes) m.material = mat;
+}
+export function warmFur(meshes, G) {
+  if (!meshes.length) return;
+  // The normal warm-up queue compiles these on the real scene and draws them once into a 16 x 16 target,
+  // so both extra variants are linked behind the loading screen and never compile during phase 2 or his end.
+  (G.warm ||= []).push({ object: meshes[0], material: variant(1) }, { object: meshes[0], material: variant(2) });
 }
 
 let shared = null;
@@ -107,7 +147,7 @@ export function furShells(mesh, { length = 0.07, layers, quality = 'high' } = {}
   g.setAttribute('aLen', new THREE.BufferAttribute(len, 1));
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(keep) : new Uint32Array(keep), 1)); g.instanceCount = layers;
   g.boundingSphere = src.boundingSphere; g.boundingBox = src.boundingBox;
-  shared ||= material(layers); furUniforms.uFurLayers.value = layers;
+  shared ||= variant(0); furUniforms.uFurLayers.value = layers;
   const m = new THREE.SkinnedMesh(g, shared); m.bind(mesh.skeleton, mesh.bindMatrix); m.name = (mesh.name || 'boss') + '_shells'; m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.userData.noDamage = true; m.renderOrder = -1; // before the body, which then needs no shading underneath
   m.userData.tris = keep.length / 3 * layers; return m;
 }

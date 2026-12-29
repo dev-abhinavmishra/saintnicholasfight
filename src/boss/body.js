@@ -80,12 +80,12 @@ export default function create(G) {
       try { // shell fur on mantle, cuffs, front band, boot tops, hat band
         F = await import('./fur.js');
         for (const m of Object.values(meshes)) { const f = F.furShells(m, { quality: G.quality, length: furLength }); if (f) { shells.push(f); group.add(f); } }
-        api.shells = shells;
+        api.shells = shells; F.warmFur?.(shells, G);
       } catch (e) { G.report?.('boss fur', e); }
       G.bus?.on?.('boss:hurt', e => { if (!F || !e?.pos) return; const h = F.furUniforms.uFurHit.value, d = F.furUniforms.uFurHitDir.value, v = e.dir; h.set(e.pos.x, e.pos.y, e.pos.z, 0); d.set(v?.x || 0, v?.y || 0, v?.z || 0, e.heavy || e.crit ? 1.5 : 0.9); });
       G.bus?.on?.('quality', q => F?.setFurQuality(shells, q?.level || G.quality));
     },
-    late(dt) { if (api.ready) dangle(dt || 0); },
+    late(dt) { F?.syncFurState?.(shells); if (api.ready) dangle(dt || 0); }, // after every uniform writer has run this frame
     reset() { for (const l of links) l.ready = false; last.x = undefined; },
     update(dt) { // fur trails behind him when he moves
       if (F && dt > 0) F.furUniforms.uFurHit.value.w += dt;

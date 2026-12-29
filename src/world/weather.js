@@ -75,6 +75,11 @@ ${wind.glsl}
 float e_width(float r) { return 0.9 + r * 0.07; }
 void main() {
   float kind = aKind.x, w = aSeed.w;
+  // Flakes hidden by the snow amount leave the clip volume before any wind, wake, wave or light work.
+  if (step(fract(w * 5.77), uSnow) < 0.5) {
+    vUv = vec2(0.0); vCol = vec4(0.0); vLong = 1.0; vFar = 0.0; vOff = vec2(0.0); vTile = 1.0;
+    gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return;
+  }
   float isFar = step(1.5, kind);
   float size = aKind.y;
   vec3 B = kind < 0.5 ? vec3(15.0, 11.0, 15.0) : kind < 1.5 ? vec3(46.0, 20.0, 46.0) : vec3(120.0, 40.0, 120.0);
@@ -144,7 +149,7 @@ void main() {
   float flick = 0.65 + 0.35 * sin(uWindTime * (9.0 + 8.0 * aSeed.x) + w * 60.0);
   vec3 col = mix(light, uEmberTint * flick, ember);
 
-  float alpha = shown * step(fract(w * 5.77), uSnow);
+  float alpha = shown;                     // the density test above already removed the hidden flakes
   // the air right in front of the lens stays free; far away a flake is never thinner than a pixel
   float blur = smoothstep(4.0, 1.6, z);
   size *= mix(1.0, 0.7, ember) * (1.0 + blur * 0.25);
@@ -454,6 +459,7 @@ export default function create(G) {
   }
 
   // The strongest point lights near the camera light the snowflakes too.
+  let liveLights = 0;
   function readLights() {
     if (--scan <= 0) {
       scan = 150; found.length = 0;
@@ -473,7 +479,9 @@ export default function create(G) {
       lights[o + 4] = l.color.r * k; lights[o + 5] = l.color.g * k; lights[o + 6] = l.color.b * k;
       n++;
     }
-    for (; n < LIGHTS; n++) lights[n * 8 + 4] = lights[n * 8 + 5] = lights[n * 8 + 6] = 0;
+    // Only the slots that just went dark are cleared; the rest keep their zero.
+    for (let k = n; k < liveLights; k++) lights[k * 8 + 4] = lights[k * 8 + 5] = lights[k * 8 + 6] = 0;
+    liveLights = n;
   }
 
   const bus = G.bus;
